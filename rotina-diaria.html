@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Painel do Dia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #E7ECE7;
+    --paper-2: #F4F6F3;
+    --paper-3: #FBFCFA;
+    --ink: #23282B;
+    --ink-soft: #6A716D;
+    --teal: #2F6F6E;
+    --teal-dark: #204B4A;
+    --teal-tint: rgba(47,111,110,0.10);
+    --amber: #C97D3D;
+    --amber-tint: rgba(201,125,61,0.10);
+    --plum: #6E5A82;
+    --plum-tint: rgba(110,90,130,0.10);
+    --stamp: #A23B32;
+    --line: #C7CDC3;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 32px 16px 48px;
+  }
+
+  .app-shell {
+    width: 100%;
+    max-width: 760px;
+    background: var(--paper-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(35,40,43,0.07), 0 1px 0 rgba(35,40,43,0.04);
+  }
+
+  .app-shell::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(to right, var(--teal), var(--amber), var(--plum));
+  }
+
+  /* Header */
+  .app-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 24px 28px 20px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .eyebrow {
+    margin: 0 0 4px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--teal-dark);
+  }
+
+  .app-header h1 {
+    margin: 0;
+    font-family: 'Archivo', sans-serif;
+    font-weight: 700;
+    font-size: 21px;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+  }
+
+  .clock-chip {
+    flex-shrink: 0;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--teal-dark);
+    background: var(--teal-tint);
+    border: 1px solid rgba(47,111,110,0.25);
+    border-radius: 6px;
+    padding: 7px 12px;
+    letter-spacing: 0.02em;
+  }
+
+  /* Body: nav rail + content */
+  .app-body {
+    display: flex;
+    align-items: stretch;
+    min-height: 460px;
+  }
+
+  .nav-rail {
+    list-style: none;
+    margin: 0;
+    padding: 16px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 172px;
+    flex-shrink: 0;
+    border-right: 1px solid var(--line);
+  }
+
+  .nav-tab {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    border: none;
+    background: transparent;
+    border-left: 3px solid transparent;
+    border-radius: 5px;
+    padding: 10px 10px 10px 9px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--ink-soft);
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .nav-tab svg { flex-shrink: 0; }
+
+  .nav-tab:hover { background: rgba(35,40,43,0.04); }
+
+  .nav-tab:focus-visible {
+    outline: 2px solid var(--teal-dark);
+    outline-offset: 1px;
+  }
+
+  .nav-tab[aria-selected="true"] {
+    color: var(--ink);
+    background: var(--paper-3);
+    border-left-color: var(--tab-color, var(--teal));
+    font-weight: 600;
+  }
+
+  .nav-tab[data-tab="tarefas"] { --tab-color: var(--teal); }
+  .nav-tab[data-tab="agenda"] { --tab-color: var(--amber); }
+  .nav-tab[data-tab="notas"] { --tab-color: var(--plum); }
+
+  .content-pane {
+    flex: 1;
+    min-width: 0;
+    padding: 22px 26px 20px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .tab-panel { display: none; flex: 1; flex-direction: column; }
+  .tab-panel.is-active { display: flex; }
+
+  /* Section tags */
+  .section-tag {
+    display: inline-block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--teal-dark);
+    background: var(--teal-tint);
+    border: 1px solid rgba(47,111,110,0.25);
+    border-radius: 3px;
+    padding: 3px 8px;
+    margin-bottom: 12px;
+  }
+
+  .section-tag.alt {
+    color: var(--amber);
+    background: var(--amber-tint);
+    border-color: rgba(201,125,61,0.28);
+  }
+
+  /* Progress (Tarefas) */
+  .progress-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .progress-track {
+    flex: 1;
+    height: 6px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--teal);
+    border-radius: 999px;
+    transition: width 0.35s ease;
+  }
+
+  .progress-label {
+    flex-shrink: 0;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+
+  /* Task / agenda rows */
+  .task-list, .agenda-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .task-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 2px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .task-row:last-child { border-bottom: none; }
+
+  .check-wrap {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    cursor: pointer;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .check-input {
+    position: absolute;
+    width: 1px; height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .check-box {
+    flex-shrink: 0;
+    width: 19px;
+    height: 19px;
+    margin-top: 1px;
+    border: 1.5px solid var(--ink-soft);
+    border-radius: 4px;
+    background: var(--paper-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .check-icon {
+    opacity: 0;
+    transform: scale(0.6);
+    transition: opacity 0.15s ease, transform 0.15s ease;
+  }
+
+  .check-input:checked + .check-box {
+    background: var(--teal);
+    border-color: var(--teal);
+  }
+
+  .check-input:checked + .check-box .check-icon {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .check-input:focus-visible + .check-box {
+    outline: 2px solid var(--teal-dark);
+    outline-offset: 2px;
+  }
+
+  .task-text {
+    font-size: 14.5px;
+    line-height: 1.45;
+    padding-top: 1px;
+  }
+
+  .task-text.is-done {
+    color: var(--ink-soft);
+    text-decoration: line-through;
+    text-decoration-color: var(--ink-soft);
+  }
+
+  .icon-btn {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    border: none;
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 17px;
+    line-height: 1;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .icon-btn:hover {
+    background: rgba(162,59,50,0.10);
+    color: var(--stamp);
+  }
+
+  .icon-btn:focus-visible {
+    outline: 2px solid var(--teal-dark);
+    outline-offset: 1px;
+  }
+
+  .tear-line {
+    position: relative;
+    height: 1px;
+    margin: 18px -26px;
+    background-image: linear-gradient(to right, var(--line) 50%, transparent 0%);
+    background-size: 10px 1px;
+    background-repeat: repeat-x;
+  }
+
+  .tear-line::before, .tear-line::after {
+    content: '';
+    position: absolute;
+    top: -6px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--paper-2);
+    border: 1px solid var(--line);
+  }
+
+  .tear-line::before { left: -6px; }
+  .tear-line::after { right: -6px; }
+
+  .empty-note {
+    font-size: 13px;
+    color: var(--ink-soft);
+    font-style: italic;
+    margin: 4px 2px 14px;
+  }
+
+  .add-form {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .add-form input, .add-form textarea {
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    padding: 10px 12px;
+    border: 1.5px solid var(--line);
+    border-radius: 5px;
+    background: var(--paper-2);
+    color: var(--ink);
+  }
+
+  .add-form input { flex: 1; min-width: 0; }
+
+  .add-form input:focus-visible, .add-form textarea:focus-visible {
+    outline: none;
+    border-color: var(--teal);
+  }
+
+  .add-form input::placeholder, .add-form textarea::placeholder { color: var(--ink-soft); }
+
+  .add-form button {
+    flex-shrink: 0;
+    width: 40px;
+    border: none;
+    border-radius: 5px;
+    background: var(--teal);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .add-form button:hover { background: var(--teal-dark); }
+  .add-form button:focus-visible { outline: 2px solid var(--teal-dark); outline-offset: 2px; }
+
+  .save-status {
+    height: 14px;
+    margin-top: auto;
+    padding-top: 14px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--teal-dark);
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+
+  .save-status.is-visible { opacity: 0.75; }
+
+  /* Stamp */
+  .stamp {
+    position: absolute;
+    top: 18px;
+    right: 20px;
+    width: 84px;
+    height: 84px;
+    opacity: 0;
+    transform: scale(0.6) rotate(-16deg);
+    pointer-events: none;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+
+  .tab-panel.is-complete .stamp {
+    opacity: 1;
+    transform: scale(1) rotate(-10deg);
+  }
+
+  .stamp-ring {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 2.5px solid var(--stamp);
+    box-shadow: 0 0 0 4px var(--paper-2), 0 0 0 5px rgba(162,59,50,0.55);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--stamp);
+    mix-blend-mode: multiply;
+  }
+
+  .stamp-text {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 500;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .stamp-date {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 8.5px;
+    margin-top: 2px;
+    letter-spacing: 0.04em;
+  }
+
+  /* Agenda specific */
+  .agenda-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .day-btn {
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--line);
+    background: var(--paper-3);
+    border-radius: 5px;
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+    transition: background 0.15s ease;
+  }
+
+  .day-btn:hover { background: var(--paper); }
+  .day-btn:focus-visible { outline: 2px solid var(--teal-dark); outline-offset: 1px; }
+
+  .agenda-date-label {
+    flex: 1;
+    min-width: 0;
+    font-family: 'Archivo', sans-serif;
+    font-weight: 700;
+    font-size: 15.5px;
+  }
+
+  .today-btn {
+    flex-shrink: 0;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--amber);
+    background: var(--amber-tint);
+    border: 1px solid rgba(201,125,61,0.3);
+    border-radius: 5px;
+    padding: 6px 9px;
+    cursor: pointer;
+  }
+
+  .today-btn:hover { background: rgba(201,125,61,0.18); }
+  .today-btn:focus-visible { outline: 2px solid var(--teal-dark); outline-offset: 1px; }
+
+  .date-picker {
+    flex-shrink: 0;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    border: 1px solid var(--line);
+    background: var(--paper-3);
+    border-radius: 5px;
+    padding: 5px 6px;
+    color: var(--ink-soft);
+    width: 34px;
+  }
+
+  .agenda-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 2px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .agenda-row:last-child { border-bottom: none; }
+
+  .agenda-time {
+    flex-shrink: 0;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--amber);
+    background: var(--amber-tint);
+    border-radius: 4px;
+    padding: 3px 7px;
+    margin-top: 1px;
+    white-space: nowrap;
+  }
+
+  .agenda-body { flex: 1; min-width: 0; }
+  .agenda-title { font-size: 14.5px; line-height: 1.4; }
+  .agenda-note { font-size: 12.5px; color: var(--ink-soft); margin-top: 2px; line-height: 1.4; }
+
+  .agenda-add-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .agenda-add-form input[type="time"] { width: 96px; flex: none; }
+  .agenda-add-form input[data-role="title"] { flex: 1; min-width: 140px; }
+  .agenda-add-form input[data-role="note"] { flex-basis: 100%; }
+
+  /* Notes */
+  .notes-textarea {
+    flex: 1;
+    min-height: 260px;
+    width: 100%;
+    resize: vertical;
+    font-family: 'Inter', sans-serif;
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: var(--ink);
+    background: var(--paper-3);
+    border: 1.5px solid var(--line);
+    border-radius: 6px;
+    padding: 14px 16px;
+  }
+
+  .notes-textarea:focus-visible { outline: none; border-color: var(--plum); }
+  .notes-textarea::placeholder { color: var(--ink-soft); }
+
+  .notes-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .notes-meta {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+  }
+
+  .clear-btn {
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-soft);
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 5px 10px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .clear-btn:hover { border-color: var(--stamp); color: var(--stamp); }
+  .clear-btn.is-confirming { color: var(--stamp); border-color: var(--stamp); background: rgba(162,59,50,0.08); }
+  .clear-btn:focus-visible { outline: 2px solid var(--teal-dark); outline-offset: 1px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .progress-fill, .check-icon, .check-box, .stamp, .save-status { transition: none !important; }
+  }
+
+  @media (max-width: 660px) {
+    .app-body { flex-direction: column; }
+    .nav-rail {
+      width: 100%;
+      flex-direction: row;
+      overflow-x: auto;
+      border-right: none;
+      border-bottom: 1px solid var(--line);
+      padding: 10px 12px;
+    }
+    .nav-tab { border-left: none; border-bottom: 3px solid transparent; border-radius: 5px 5px 0 0; white-space: nowrap; }
+    .nav-tab[aria-selected="true"] { border-bottom-color: var(--tab-color, var(--teal)); }
+    .content-pane { padding: 20px 18px 18px; }
+    .tear-line { margin: 16px -18px; }
+    .stamp { width: 68px; height: 68px; top: 14px; right: 14px; }
+    .stamp-text { font-size: 8.5px; }
+    .stamp-date { font-size: 7.5px; }
+    .app-header { padding: 20px 18px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell" id="appShell">
+
+  <header class="app-header">
+    <div>
+      <p class="eyebrow" id="greeting">Painel do dia</p>
+      <h1 id="displayDate">Carregando…</h1>
+    </div>
+    <div class="clock-chip" id="clockChip">--:--</div>
+  </header>
+
+  <div class="app-body">
+    <ul class="nav-rail" role="tablist" aria-label="Seções do painel">
+      <li>
+        <button class="nav-tab" data-tab="tarefas" role="tab" id="tab-tarefas" aria-controls="panel-tarefas" aria-selected="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M4.5 8L6.5 10L11.5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Tarefas
+        </button>
+      </li>
+      <li>
+        <button class="nav-tab" data-tab="agenda" role="tab" id="tab-agenda" aria-controls="panel-agenda" aria-selected="false">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="10.5" rx="1.3" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.2H14" stroke="currentColor" stroke-width="1.4"/><path d="M5 1.6V4M11 1.6V4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          Agenda
+        </button>
+      </li>
+      <li>
+        <button class="nav-tab" data-tab="notas" role="tab" id="tab-notas" aria-controls="panel-notas" aria-selected="false">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M11.3 2.3L13.7 4.7L5.4 13L2.5 13.5L3 10.6L11.3 2.3Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/><path d="M9.7 3.9L12.1 6.3" stroke="currentColor" stroke-width="1.3"/></svg>
+          Anotações
+        </button>
+      </li>
+    </ul>
+
+    <div class="content-pane">
+
+      <!-- TAREFAS -->
+      <section class="tab-panel is-active" id="panel-tarefas" role="tabpanel" aria-labelledby="tab-tarefas">
+        <div class="stamp" id="stamp" aria-hidden="true">
+          <div class="stamp-ring">
+            <span class="stamp-text">Concluído</span>
+            <span class="stamp-date" id="stampDate"></span>
+          </div>
+        </div>
+
+        <div class="progress-row">
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+          <span class="progress-label" id="progressLabel">0/0</span>
+        </div>
+
+        <div class="section-tag">Fixo</div>
+        <ul class="task-list" id="fixedList"></ul>
+
+        <div class="tear-line" aria-hidden="true"></div>
+
+        <div class="section-tag alt">Extras de hoje</div>
+        <ul class="task-list" id="extraList"></ul>
+        <p class="empty-note" id="emptyNote">Nenhum imprevisto por aqui ainda.</p>
+
+        <form class="add-form" id="addTaskForm">
+          <input type="text" id="addTaskInput" placeholder="Adicionar algo que surgiu…" maxlength="140" autocomplete="off" />
+          <button type="submit" aria-label="Adicionar tarefa">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2V14M2 8H14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </form>
+
+        <p class="save-status" id="taskSaveStatus">Salvo</p>
+      </section>
+
+      <!-- AGENDA -->
+      <section class="tab-panel" id="panel-agenda" role="tabpanel" aria-labelledby="tab-agenda">
+        <div class="agenda-nav">
+          <button class="day-btn" id="agendaPrev" aria-label="Dia anterior">‹</button>
+          <span class="agenda-date-label" id="agendaDateLabel">—</span>
+          <button class="day-btn" id="agendaNext" aria-label="Próximo dia">›</button>
+          <button class="today-btn" id="agendaToday">Hoje</button>
+          <input type="date" class="date-picker" id="agendaDatePicker" aria-label="Escolher data" />
+        </div>
+
+        <ul class="agenda-list" id="agendaList"></ul>
+        <p class="empty-note" id="agendaEmptyNote">Nenhum compromisso agendado para este dia.</p>
+
+        <form class="agenda-add-form" id="addAgendaForm">
+          <input type="time" data-role="time" id="agendaTimeInput" required />
+          <input type="text" data-role="title" id="agendaTitleInput" placeholder="Reunião, ligação, entrega…" maxlength="120" autocomplete="off" required />
+          <input type="text" data-role="note" id="agendaNoteInput" placeholder="Nota ou local (opcional)" maxlength="140" autocomplete="off" />
+          <button type="submit" aria-label="Adicionar compromisso">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2V14M2 8H14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </form>
+
+        <p class="save-status" id="agendaSaveStatus">Salvo</p>
+      </section>
+
+      <!-- NOTAS -->
+      <section class="tab-panel" id="panel-notas" role="tabpanel" aria-labelledby="tab-notas">
+        <div class="notes-toolbar">
+          <span class="notes-meta" id="notesMeta">Nenhuma anotação ainda</span>
+          <button class="clear-btn" id="clearNotesBtn">Limpar notas</button>
+        </div>
+        <textarea class="notes-textarea" id="notesTextarea" placeholder="Escreva aqui suas anotações…"></textarea>
+        <p class="save-status" id="notesSaveStatus">Salvo</p>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var FIXED_TASKS = [
+    { id: 'fixed-1', text: 'Dar treinamento' },
+    { id: 'fixed-2', text: 'Verificar acessos dos analistas' },
+    { id: 'fixed-3', text: 'Verificar processos (criar/atualizar KBs)' }
+  ];
+
+  /* ---------- shared helpers ---------- */
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  function getDateKey(d) {
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  function sameDay(a, b) { return getDateKey(a) === getDateKey(b); }
+
+  function getLongDisplayDate(d) {
+    var fmt = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+    var s = fmt.format(d);
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+
+  function getShortDisplayDate(d) {
+    var fmt = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' });
+    var s = fmt.format(d);
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+
+  function getStampDate(d) {
+    var fmt = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    return fmt.format(d);
+  }
+
+  function escapeHtml(str) {
+    var div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function greetingFor(hour) {
+    if (hour < 5) return 'Boa noite';
+    if (hour < 12) return 'Bom dia';
+    if (hour < 18) return 'Boa tarde';
+    return 'Boa noite';
+  }
+
+  function flashStatus(el, text, timers, key) {
+    el.textContent = text;
+    el.classList.add('is-visible');
+    if (timers[key]) clearTimeout(timers[key]);
+    timers[key] = setTimeout(function () { el.classList.remove('is-visible'); }, 1300);
+  }
+  var statusTimers = {};
+
+  /* ---------- header: greeting, date, live clock ---------- */
+  var greetingEl = document.getElementById('greeting');
+  var dateHeaderEl = document.getElementById('displayDate');
+  var clockChipEl = document.getElementById('clockChip');
+
+  function tickHeader() {
+    var now = new Date();
+    greetingEl.textContent = greetingFor(now.getHours());
+    dateHeaderEl.textContent = getLongDisplayDate(now);
+    clockChipEl.textContent = pad(now.getHours()) + ':' + pad(now.getMinutes());
+  }
+
+  /* ---------- tab switching ---------- */
+  var tabButtons = Array.prototype.slice.call(document.querySelectorAll('.nav-tab'));
+  var tabPanels = {
+    tarefas: document.getElementById('panel-tarefas'),
+    agenda: document.getElementById('panel-agenda'),
+    notas: document.getElementById('panel-notas')
+  };
+
+  function switchTab(name) {
+    tabButtons.forEach(function (btn) {
+      var active = btn.dataset.tab === name;
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    Object.keys(tabPanels).forEach(function (key) {
+      tabPanels[key].classList.toggle('is-active', key === name);
+    });
+  }
+
+  tabButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () { switchTab(btn.dataset.tab); });
+  });
+
+  /* ================= TAREFAS ================= */
+  var tasksPanel = document.getElementById('panel-tarefas');
+  var fixedListEl = document.getElementById('fixedList');
+  var extraListEl = document.getElementById('extraList');
+  var emptyNoteEl = document.getElementById('emptyNote');
+  var progressFillEl = document.getElementById('progressFill');
+  var progressLabelEl = document.getElementById('progressLabel');
+  var addTaskForm = document.getElementById('addTaskForm');
+  var addTaskInput = document.getElementById('addTaskInput');
+  var taskSaveStatusEl = document.getElementById('taskSaveStatus');
+  var stampDateEl = document.getElementById('stampDate');
+
+  var todayKey = getDateKey(new Date());
+  var tasksState = defaultTasksState();
+
+  function defaultTasksState() {
+    return {
+      fixed: FIXED_TASKS.map(function (t) { return { id: t.id, text: t.text, done: false }; }),
+      extra: []
+    };
+  }
+
+  async function loadTasksState(dateKey) {
+    try {
+      var result = await window.storage.get('day-' + dateKey);
+      if (result && result.value) return JSON.parse(result.value);
+      return defaultTasksState();
+    } catch (err) {
+      return defaultTasksState();
+    }
+  }
+
+  async function saveTasksState() {
+    try {
+      var result = await window.storage.set('day-' + todayKey, JSON.stringify(tasksState));
+      if (!result) throw new Error('save failed');
+      flashStatus(taskSaveStatusEl, 'Salvo', statusTimers, 'tasks');
+    } catch (err) {
+      flashStatus(taskSaveStatusEl, 'Não foi possível salvar agora', statusTimers, 'tasks');
+    }
+  }
+
+  function taskRowHtml(task, isExtra) {
+    return (
+      '<li class="task-row" data-id="' + task.id + '">' +
+        '<label class="check-wrap">' +
+          '<input type="checkbox" class="check-input" data-id="' + task.id + '"' + (task.done ? ' checked' : '') + ' />' +
+          '<span class="check-box">' +
+            '<svg class="check-icon" width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M1 5L4.5 8.5L11 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+          '</span>' +
+          '<span class="task-text' + (task.done ? ' is-done' : '') + '">' + escapeHtml(task.text) + '</span>' +
+        '</label>' +
+        (isExtra ? '<button type="button" class="icon-btn" data-action="delete-task" data-id="' + task.id + '" aria-label="Remover tarefa">×</button>' : '') +
+      '</li>'
+    );
+  }
+
+  function renderTasks() {
+    var now = new Date();
+    stampDateEl.textContent = getStampDate(now);
+
+    fixedListEl.innerHTML = tasksState.fixed.map(function (t) { return taskRowHtml(t, false); }).join('');
+    extraListEl.innerHTML = tasksState.extra.map(function (t) { return taskRowHtml(t, true); }).join('');
+    emptyNoteEl.style.display = tasksState.extra.length === 0 ? 'block' : 'none';
+
+    var total = tasksState.fixed.length + tasksState.extra.length;
+    var done = tasksState.fixed.filter(function (t) { return t.done; }).length +
+               tasksState.extra.filter(function (t) { return t.done; }).length;
+    var pct = total ? Math.round((done / total) * 100) : 0;
+
+    progressFillEl.style.width = pct + '%';
+    progressLabelEl.textContent = done + '/' + total;
+    tasksPanel.classList.toggle('is-complete', total > 0 && done === total);
+  }
+
+  function findTask(id) {
+    var f = tasksState.fixed.find(function (t) { return t.id === id; });
+    if (f) return f;
+    return tasksState.extra.find(function (t) { return t.id === id; });
+  }
+
+  document.addEventListener('change', function (e) {
+    if (e.target.classList.contains('check-input') && tasksState && e.target.closest('#panel-tarefas')) {
+      var t = findTask(e.target.dataset.id);
+      if (t) { t.done = !t.done; renderTasks(); saveTasksState(); }
+    }
+  });
+
+  document.addEventListener('click', function (e) {
+    var delBtn = e.target.closest('[data-action="delete-task"]');
+    if (delBtn) {
+      tasksState.extra = tasksState.extra.filter(function (t) { return t.id !== delBtn.dataset.id; });
+      renderTasks();
+      saveTasksState();
+    }
+  });
+
+  addTaskForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var trimmed = addTaskInput.value.trim();
+    if (!trimmed) return;
+    if (!tasksState) tasksState = defaultTasksState();
+    tasksState.extra.push({ id: 'extra-' + Date.now() + '-' + Math.floor(Math.random() * 1000), text: trimmed, done: false });
+    renderTasks();
+    saveTasksState();
+    addTaskInput.value = '';
+    addTaskInput.focus();
+  });
+
+  renderTasks();
+  (async function hydrateTasksState() {
+    var loaded = await loadTasksState(todayKey);
+    tasksState = loaded;
+    renderTasks();
+  })();
+
+  /* ================= AGENDA ================= */
+  var agendaDate = new Date();
+  var agendaItems = [];
+  var agendaDateLabelEl = document.getElementById('agendaDateLabel');
+  var agendaListEl = document.getElementById('agendaList');
+  var agendaEmptyNoteEl = document.getElementById('agendaEmptyNote');
+  var agendaSaveStatusEl = document.getElementById('agendaSaveStatus');
+  var agendaDatePicker = document.getElementById('agendaDatePicker');
+  var addAgendaForm = document.getElementById('addAgendaForm');
+  var agendaTimeInput = document.getElementById('agendaTimeInput');
+  var agendaTitleInput = document.getElementById('agendaTitleInput');
+  var agendaNoteInput = document.getElementById('agendaNoteInput');
+
+  async function loadAgendaItems(dateKey) {
+    try {
+      var result = await window.storage.get('agenda-' + dateKey);
+      if (result && result.value) return JSON.parse(result.value);
+      return [];
+    } catch (err) {
+      return [];
+    }
+  }
+
+  async function saveAgendaItems() {
+    try {
+      var result = await window.storage.set('agenda-' + getDateKey(agendaDate), JSON.stringify(agendaItems));
+      if (!result) throw new Error('save failed');
+      flashStatus(agendaSaveStatusEl, 'Salvo', statusTimers, 'agenda');
+    } catch (err) {
+      flashStatus(agendaSaveStatusEl, 'Não foi possível salvar agora', statusTimers, 'agenda');
+    }
+  }
+
+  function agendaRowHtml(item) {
+    return (
+      '<li class="agenda-row" data-id="' + item.id + '">' +
+        '<span class="agenda-time">' + escapeHtml(item.time) + '</span>' +
+        '<div class="agenda-body">' +
+          '<div class="agenda-title">' + escapeHtml(item.title) + '</div>' +
+          (item.note ? '<div class="agenda-note">' + escapeHtml(item.note) + '</div>' : '') +
+        '</div>' +
+        '<button type="button" class="icon-btn" data-action="delete-agenda" data-id="' + item.id + '" aria-label="Remover compromisso">×</button>' +
+      '</li>'
+    );
+  }
+
+  function renderAgenda() {
+    var label = sameDay(agendaDate, new Date()) ? 'Hoje · ' + getShortDisplayDate(agendaDate) : getShortDisplayDate(agendaDate);
+    agendaDateLabelEl.textContent = label;
+    agendaDatePicker.value = getDateKey(agendaDate);
+
+    var sorted = agendaItems.slice().sort(function (a, b) { return a.time.localeCompare(b.time); });
+    agendaListEl.innerHTML = sorted.map(agendaRowHtml).join('');
+    agendaEmptyNoteEl.style.display = agendaItems.length === 0 ? 'block' : 'none';
+  }
+
+  async function goToAgendaDate(d) {
+    agendaDate = d;
+    agendaItems = await loadAgendaItems(getDateKey(agendaDate));
+    renderAgenda();
+  }
+
+  document.getElementById('agendaPrev').addEventListener('click', function () {
+    var d = new Date(agendaDate); d.setDate(d.getDate() - 1); goToAgendaDate(d);
+  });
+  document.getElementById('agendaNext').addEventListener('click', function () {
+    var d = new Date(agendaDate); d.setDate(d.getDate() + 1); goToAgendaDate(d);
+  });
+  document.getElementById('agendaToday').addEventListener('click', function () {
+    goToAgendaDate(new Date());
+  });
+  agendaDatePicker.addEventListener('change', function () {
+    if (!agendaDatePicker.value) return;
+    var parts = agendaDatePicker.value.split('-');
+    var d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+    goToAgendaDate(d);
+  });
+
+  document.addEventListener('click', function (e) {
+    var delBtn = e.target.closest('[data-action="delete-agenda"]');
+    if (delBtn) {
+      agendaItems = agendaItems.filter(function (t) { return t.id !== delBtn.dataset.id; });
+      renderAgenda();
+      saveAgendaItems();
+    }
+  });
+
+  addAgendaForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var time = agendaTimeInput.value;
+    var title = agendaTitleInput.value.trim();
+    var note = agendaNoteInput.value.trim();
+    if (!time || !title) return;
+    agendaItems.push({ id: 'ag-' + Date.now() + '-' + Math.floor(Math.random() * 1000), time: time, title: title, note: note });
+    renderAgenda();
+    saveAgendaItems();
+    agendaTimeInput.value = '';
+    agendaTitleInput.value = '';
+    agendaNoteInput.value = '';
+    agendaTitleInput.focus();
+  });
+
+  renderAgenda();
+  (async function hydrateAgenda() {
+    agendaItems = await loadAgendaItems(getDateKey(agendaDate));
+    renderAgenda();
+  })();
+
+  /* ================= NOTAS ================= */
+  var notesTextarea = document.getElementById('notesTextarea');
+  var notesMetaEl = document.getElementById('notesMeta');
+  var notesSaveStatusEl = document.getElementById('notesSaveStatus');
+  var clearNotesBtn = document.getElementById('clearNotesBtn');
+  var notesDebounceTimer = null;
+  var clearConfirmTimer = null;
+  var clearConfirming = false;
+
+  async function loadNotes() {
+    try {
+      var result = await window.storage.get('notes');
+      if (result && result.value) return JSON.parse(result.value);
+      return { text: '', updatedAt: null };
+    } catch (err) {
+      return { text: '', updatedAt: null };
+    }
+  }
+
+  function updateNotesMeta(updatedAt) {
+    if (!updatedAt) { notesMetaEl.textContent = 'Nenhuma anotação ainda'; return; }
+    var d = new Date(updatedAt);
+    notesMetaEl.textContent = 'Última atualização às ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+
+  async function saveNotes(text) {
+    var updatedAt = new Date().toISOString();
+    try {
+      var result = await window.storage.set('notes', JSON.stringify({ text: text, updatedAt: updatedAt }));
+      if (!result) throw new Error('save failed');
+      updateNotesMeta(updatedAt);
+      flashStatus(notesSaveStatusEl, 'Salvo', statusTimers, 'notes');
+    } catch (err) {
+      flashStatus(notesSaveStatusEl, 'Não foi possível salvar agora', statusTimers, 'notes');
+    }
+  }
+
+  notesTextarea.addEventListener('input', function () {
+    if (notesDebounceTimer) clearTimeout(notesDebounceTimer);
+    notesDebounceTimer = setTimeout(function () { saveNotes(notesTextarea.value); }, 700);
+  });
+
+  clearNotesBtn.addEventListener('click', function () {
+    if (!clearConfirming) {
+      clearConfirming = true;
+      clearNotesBtn.textContent = 'Confirmar limpeza?';
+      clearNotesBtn.classList.add('is-confirming');
+      clearConfirmTimer = setTimeout(function () {
+        clearConfirming = false;
+        clearNotesBtn.textContent = 'Limpar notas';
+        clearNotesBtn.classList.remove('is-confirming');
+      }, 4000);
+      return;
+    }
+    clearTimeout(clearConfirmTimer);
+    clearConfirming = false;
+    clearNotesBtn.textContent = 'Limpar notas';
+    clearNotesBtn.classList.remove('is-confirming');
+    notesTextarea.value = '';
+    saveNotes('');
+  });
+
+  (async function hydrateNotes() {
+    var notes = await loadNotes();
+    if (!notesTextarea.value) notesTextarea.value = notes.text || '';
+    updateNotesMeta(notes.updatedAt);
+  })();
+
+  /* ================= INIT / TICK ================= */
+  tickHeader();
+  setInterval(async function () {
+    tickHeader();
+    var nowKey = getDateKey(new Date());
+    if (nowKey !== todayKey) {
+      todayKey = nowKey;
+      tasksState = await loadTasksState(todayKey);
+      renderTasks();
+    }
+  }, 1000);
+})();
+</script>
+
+</body>
+</html>
